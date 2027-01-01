@@ -17,7 +17,7 @@ npm start
 
 Browser me kholo: `http://localhost:3000` (port busy ho to 3001, 3002... khud try karega).
 
-- Local me folder picker se videos select hote hain.
+- Local me folder picker se videos select hote hain, ya **✈️ Telegram** button se public Telegram channel ke saare videos auto-detect karke queue me add hote hain.
 - Clips `data/clips/` me bante hain, Download button `~/Downloads/shortclip` me save karta hai.
 - Scheduler har 1 second check karta hai (pehle jaisa).
 - Optional: `APP_PASSWORD=mera_pass npm start` rakho to login screen aayegi.
@@ -54,6 +54,7 @@ Isse project par `BLOB_READ_WRITE_TOKEN` environment variable apne aap aa jata h
 | `APP_SECRET` | Optional | Login cookie sign karne ki key (na do to password se banti hai) |
 | `CRON_SECRET` | Optional | `/api/tick` ko `Authorization: Bearer <secret>` ya `?key=<secret>` se chalane ke liye |
 | `FFMPEG_PATH` / `FFPROBE_PATH` / `YTDLP_PATH` | Optional | Apna binary use karna ho to path |
+| `TG_MAX_PAGES` | Optional | Telegram channel scan me max pages (default 100, har page ~20 messages) |
 
 ### Deploy
 
@@ -71,6 +72,7 @@ Deploy ke baad jo URL mile use kholo, `APP_PASSWORD` set kiya ho to login karo. 
 
 - **Videos**: Folder button ki jagah **"☁️ Upload videos"** — browser se videos direct private Vercel Blob me upload hoti hain (per file max 2GB, bade file multipart me). Upload ke baad FB/YT library me add ho jati hain.
 - **FB Auto Post / YT Auto Post**: Pehle jaisa. Har post ek Vercel Function invocation me hota hai (max 300 second). Bahut badi video / slow upload 5 min se zyada le to timeout ho sakta hai.
+- **Telegram Channel source (FB + YT Auto Post)**: **✈️ Telegram** button dabao, public channel ka `@username` ya `https://t.me/username` link daalo. App `t.me/s/<channel>` ko paginate karke channel ke saare video messages dhundhta hai, unhe queue me add karta hai, aur configured interval par ek-ek karke FB/YT par upload karta hai. Upload se pehle video telesco.pe CDN se temp file me download hoti hai aur upload ke turant baad (fail ho ya pass) temp file delete ho jati hai — server/Blob me koi video copy nahi rehti. Naye videos har upload cycle par (aur queue khatam hone par) automatically scan hote hain. **Sirf public channel (username wala)** support hai; private invite link (`t.me/+...`, `t.me/c/...`) ke liye channel ko public karna hoga.
 - **YouTube Short Clip**: Link dalo, clip job background me chalti hai; status `/api/clip/status` se poll hota hai. Bane clips private Blob me save hote hain aur Download par signed URL redirect hota hai. Ek job ke saare clips ek hi invocation me bante hain, isliye zyada clips/lamba video 300s limit ke andar rakho.
 - **Scheduler**:
   - App jab browser me khuli hai to frontend har kuch second `/api/state` poll karta hai, jo due kaam turant chala deta hai.
@@ -97,6 +99,7 @@ Deploy ke baad jo URL mile use kholo, `APP_PASSWORD` set kiya ho to login karo. 
 - `lib/app.js` — saare API routes + auth + clip manager + Vercel handler
 - `lib/storage.js` — LocalStorage / BlobStorage (private Vercel Blob + locks + signed URLs)
 - `lib/scheduler.js` — FB/YT posting logic (local 1s loop + cloud tick + locks)
+- `lib/telegram.js` — public Telegram channel scan + fresh CDN URL resolve + temp download/cleanup
 - `lib/store.js`, `lib/logger.js` — state/logs persistence
 - `lib/media.js`, `lib/ytdlp.js` — ffmpeg/ffprobe/yt-dlp binary paths
 - `public/` — UI (`index.html`, `app.js`, `styles.css`, `vendor/blob-client.js`)

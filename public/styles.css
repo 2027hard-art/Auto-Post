@@ -365,6 +365,7 @@ input { font-family: inherit; }
 .row { display: flex; width: 100%; }
 .row .btn { flex: 1; min-width: 0; width: auto; }
 .row.gap10 { gap: 10px; }
+.row.source-row .btn { font-size: 12px; padding: 0 4px; white-space: nowrap; }
 
 .btn-start {
   width: 100%;

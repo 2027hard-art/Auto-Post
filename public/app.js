@@ -339,6 +339,7 @@
     $('fbNext').textContent = st.active ? ('Next: ' + st.nextAtText) : 'Next: —';
     $('fbCount').textContent = 'Videos ' + st.videosCount + '   •   Uploaded ' + st.postedCount
       + '   •   ' + (st.reelMode ? 'Reel' : 'Video');
+    $('fbSource').textContent = st.folderName ? ('Source: ' + st.folderName) : 'Source: koi nahi — Folder ya Telegram chuno';
     const fs = $('fbStart');
     fs.textContent = st.active ? '⏸  STOP' : '▶️  START';
     fs.className = 'btn btn-start ' + (st.active ? 'red' : 'green');
@@ -362,6 +363,7 @@
     $('ytNext').textContent = st.ytActive ? ('Next: ' + st.ytNextAtText) : 'Next: —';
     $('ytCount').textContent = 'Videos ' + st.ytVideosCount + '  ·  Uploaded ' + st.ytPostedCount
       + '  ·  ' + (st.ytPrivacy || 'public') + '  ·  ' + (st.ytShortsMode ? 'Shorts' : 'Normal');
+    $('ytSource').textContent = st.ytFolderName ? ('Source: ' + st.ytFolderName) : 'Source: koi nahi — Folder ya Telegram chuno';
     const ys = $('ytStart');
     ys.textContent = st.ytActive ? '⏸  STOP' : '▶  START';
     ys.className = 'btn btn-start yt-start ' + (st.ytActive ? 'red' : 'green');
@@ -805,6 +807,90 @@
     });
   }
 
+  // ============================================================ telegram source
+
+  function openTelegramDialog(mode) {
+    const label = mode === 'yt' ? 'YouTube Auto Post' : 'Facebook Auto Post';
+    let scanning = false;
+    openDialog({
+      render(box, close) {
+        box.classList.add('picker-dialog', 'upload-dialog');
+        const t = document.createElement('div');
+        t.className = 'dialog-title';
+        t.textContent = '✈️ Telegram Channel source';
+        box.appendChild(t);
+        const sub = document.createElement('div');
+        sub.className = 'picker-sub';
+        sub.textContent = 'Public channel ka @username ya link daalo (e.g. @mychannel ya https://t.me/mychannel). '
+          + 'Channel ke saare videos auto-detect honge aur ' + label + ' me timer par ek-ek karke post honge. '
+          + 'Download ki hui temp files upload ke baad turant delete ho jayengi.';
+        box.appendChild(sub);
+        const input = document.createElement('input');
+        input.className = 'input';
+        input.placeholder = '@channel ya t.me/channel';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.value = state && state.tgChannel ? '@' + state.tgChannel : '';
+        box.appendChild(input);
+        const msgEl = document.createElement('div');
+        msgEl.className = 'picker-msg';
+        msgEl.style.cssText = 'padding:8px 2px 4px;text-align:left;';
+        msgEl.textContent = 'Channel public hona chahiye (username set ho). Private invite link support nahi hai.';
+        box.appendChild(msgEl);
+        const actions = document.createElement('div');
+        actions.className = 'picker-actions';
+        box.appendChild(actions);
+        const scanBtn = document.createElement('button');
+        scanBtn.className = 'btn primary blue';
+        scanBtn.textContent = '🔍 Scan & Add videos';
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'btn ghost';
+        cancelBtn.textContent = 'Cancel';
+        actions.appendChild(scanBtn);
+        actions.appendChild(cancelBtn);
+        cancelBtn.addEventListener('click', () => {
+          if (!scanning) close();
+        });
+
+        async function doScan() {
+          if (scanning) return;
+          const channel = input.value.trim();
+          if (!channel) {
+            msgEl.style.color = '#DC2626';
+            msgEl.textContent = 'Pehle channel username ya link daalo.';
+            return;
+          }
+          scanning = true;
+          scanBtn.disabled = true;
+          cancelBtn.disabled = true;
+          scanBtn.textContent = '⏳ Scan ho raha hai…';
+          msgEl.style.color = '';
+          msgEl.textContent = 'Channel ki saari videos dhundh rahe hain… thoda time lag sakta hai.';
+          const r = await api('/api/telegram/scan', { method: 'POST', body: { mode, channel } });
+          scanning = false;
+          scanBtn.disabled = false;
+          cancelBtn.disabled = false;
+          scanBtn.textContent = '🔍 Scan & Add videos';
+          if (!r || r.ok === false) {
+            msgEl.style.color = '#DC2626';
+            msgEl.textContent = (r && (r.toast || r.error)) || 'Scan fail — dobara try karo';
+            return;
+          }
+          if (r.state) applyState(r.state);
+          close();
+          if (r.toast) toast(r.toast, true);
+        }
+        scanBtn.addEventListener('click', doScan);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') doScan();
+        });
+        setTimeout(() => {
+          try { input.focus(); } catch {}
+        }, 60);
+      },
+    });
+  }
+
   // ============================================================ clip studio
 
   let selectedSec = 30;
@@ -1155,6 +1241,7 @@
     // facebook
     $('fbStart').addEventListener('click', fbToggleAction);
     $('fbFolder').addEventListener('click', () => openFolderPicker('fb'));
+    $('fbTelegram').addEventListener('click', () => openTelegramDialog('fb'));
     $('fbReset').addEventListener('click', fbResetAction);
     $('fbConnect').addEventListener('click', fbConnectAction);
     $('fbChange').addEventListener('click', fbChangeAction);
@@ -1182,6 +1269,7 @@
     // youtube auto
     $('ytStart').addEventListener('click', ytToggleAction);
     $('ytFolder').addEventListener('click', () => openFolderPicker('yt'));
+    $('ytTelegram').addEventListener('click', () => openTelegramDialog('yt'));
     $('ytReset').addEventListener('click', ytResetAction);
     $('ytConnect').addEventListener('click', ytConnectAction);
     $('ytChange').addEventListener('click', ytChangeAction);
