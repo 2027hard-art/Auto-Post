@@ -834,6 +834,28 @@
         input.spellcheck = false;
         input.value = saved || '';
         box.appendChild(input);
+        let cookieEl = null;
+        if (mode === 'fb') {
+          const ckLabel = document.createElement('div');
+          ckLabel.className = 'picker-sub';
+          ckLabel.style.cssText = 'padding:10px 2px 4px;text-align:left;font-weight:600;';
+          ckLabel.textContent = 'Facebook cookies (optional, sirf poori list ke liye)';
+          box.appendChild(ckLabel);
+          cookieEl = document.createElement('textarea');
+          cookieEl.className = 'input';
+          cookieEl.rows = 3;
+          cookieEl.style.cssText = 'width:100%;min-height:64px;resize:vertical;font-size:12px;line-height:1.35;';
+          cookieEl.placeholder = 'c_user=...; xs=...; datr=...';
+          cookieEl.spellcheck = false;
+          cookieEl.autocomplete = 'off';
+          try { cookieEl.value = localStorage.getItem('rp_fb_cookie') || ''; } catch {}
+          box.appendChild(cookieEl);
+          const ckHelp = document.createElement('div');
+          ckHelp.className = 'picker-msg';
+          ckHelp.style.cssText = 'padding:4px 2px 0;text-align:left;font-size:11px;line-height:1.4;';
+          ckHelp.textContent = 'Vercel server IP par Facebook aage ke videos block karta hai (sirf 27 tak milte hain). Browser me facebook.com login karke DevTools → Network → kisi request ke Cookie header se c_user + xs copy karke yahan paste karo. Ye sirf tumhare browser me save hoti hai, server state me nahi. Khali chhod sakte ho.';
+          box.appendChild(ckHelp);
+        }
         const msgEl = document.createElement('div');
         msgEl.className = 'picker-msg';
         msgEl.style.cssText = 'padding:8px 2px 4px;text-align:left;';
@@ -870,7 +892,14 @@
           msgEl.textContent = 'Source ke saare videos dhundh rahe hain… thoda time lag sakta hai.';
           let r = null;
           try {
-            r = await api('/api/url/scan', { method: 'POST', body: { mode, url } });
+            const fbCookie = mode === 'fb' && cookieEl ? cookieEl.value.trim() : '';
+            if (mode === 'fb') {
+              try {
+                if (fbCookie) localStorage.setItem('rp_fb_cookie', fbCookie);
+                else localStorage.removeItem('rp_fb_cookie');
+              } catch {}
+            }
+            r = await api('/api/url/scan', { method: 'POST', body: { mode, url, fbCookie } });
           } catch (e) {
             r = { ok: false, toast: e && e.message ? e.message : String(e) };
           }
