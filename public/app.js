@@ -339,7 +339,7 @@
     $('fbNext').textContent = st.active ? ('Next: ' + st.nextAtText) : 'Next: —';
     $('fbCount').textContent = 'Videos ' + st.videosCount + '   •   Uploaded ' + st.postedCount
       + '   •   ' + (st.reelMode ? 'Reel' : 'Video');
-    $('fbSource').textContent = st.folderName ? ('Source: ' + st.folderName) : 'Source: koi nahi — Folder ya Telegram chuno';
+    $('fbSource').textContent = st.folderName ? ('Source: ' + st.folderName) : 'Source: koi nahi — Folder, upload ya URL chuno';
     const fs = $('fbStart');
     fs.textContent = st.active ? '⏸  STOP' : '▶️  START';
     fs.className = 'btn btn-start ' + (st.active ? 'red' : 'green');
@@ -363,7 +363,7 @@
     $('ytNext').textContent = st.ytActive ? ('Next: ' + st.ytNextAtText) : 'Next: —';
     $('ytCount').textContent = 'Videos ' + st.ytVideosCount + '  ·  Uploaded ' + st.ytPostedCount
       + '  ·  ' + (st.ytPrivacy || 'public') + '  ·  ' + (st.ytShortsMode ? 'Shorts' : 'Normal');
-    $('ytSource').textContent = st.ytFolderName ? ('Source: ' + st.ytFolderName) : 'Source: koi nahi — Folder ya Telegram chuno';
+    $('ytSource').textContent = st.ytFolderName ? ('Source: ' + st.ytFolderName) : 'Source: koi nahi — Folder, upload ya URL chuno';
     const ys = $('ytStart');
     ys.textContent = st.ytActive ? '⏸  STOP' : '▶  START';
     ys.className = 'btn btn-start yt-start ' + (st.ytActive ? 'red' : 'green');
@@ -807,42 +807,44 @@
     });
   }
 
-  // ============================================================ telegram source
+  // ============================================================ URL source
 
-  function openTelegramDialog(mode) {
+  function openUrlDialog(mode) {
     const label = mode === 'yt' ? 'YouTube Auto Post' : 'Facebook Auto Post';
+    const saved = state ? (mode === 'yt' ? state.ytUrlSource : state.fbUrlSource) : '';
     let scanning = false;
     openDialog({
       render(box, close) {
         box.classList.add('picker-dialog', 'upload-dialog');
         const t = document.createElement('div');
         t.className = 'dialog-title';
-        t.textContent = '✈️ Telegram Channel source';
+        t.textContent = '🔗 URL Video Source';
         box.appendChild(t);
         const sub = document.createElement('div');
         sub.className = 'picker-sub';
-        sub.textContent = 'Public channel ka @username ya link daalo (e.g. @mychannel ya https://t.me/mychannel). '
-          + 'Channel ke saare videos auto-detect honge aur ' + label + ' me timer par ek-ek karke post honge. '
-          + 'Download ki hui temp files upload ke baad turant delete ho jayengi.';
+        sub.textContent = 'YouTube channel link, Facebook page link ya Facebook profile link paste karo. '
+          + 'Source ke saare public videos auto-detect honge (oldest/first video se shuru) aur '
+          + label + ' me timer par ek-ek karke upload honge. Source permanently save rahega jab tak tum khud change na karo. '
+          + 'YouTube link FB ke liye aur FB link YT ke liye bhi chalega (cross-post).';
         box.appendChild(sub);
         const input = document.createElement('input');
         input.className = 'input';
-        input.placeholder = '@channel ya t.me/channel';
+        input.placeholder = 'https://youtube.com/@channel  ya  https://facebook.com/page';
         input.autocomplete = 'off';
         input.spellcheck = false;
-        input.value = state && state.tgChannel ? '@' + state.tgChannel : '';
+        input.value = saved || '';
         box.appendChild(input);
         const msgEl = document.createElement('div');
         msgEl.className = 'picker-msg';
         msgEl.style.cssText = 'padding:8px 2px 4px;text-align:left;';
-        msgEl.textContent = 'Channel public hona chahiye (username set ho). Private invite link support nahi hai.';
+        msgEl.textContent = 'Public source hona chahiye. Scan me thoda time lag sakta hai (channel/page me jitne videos hain).';
         box.appendChild(msgEl);
         const actions = document.createElement('div');
         actions.className = 'picker-actions';
         box.appendChild(actions);
         const scanBtn = document.createElement('button');
         scanBtn.className = 'btn primary blue';
-        scanBtn.textContent = '🔍 Scan & Add videos';
+        scanBtn.textContent = '🔍 Detect & Add videos';
         const cancelBtn = document.createElement('button');
         cancelBtn.className = 'btn ghost';
         cancelBtn.textContent = 'Cancel';
@@ -854,26 +856,31 @@
 
         async function doScan() {
           if (scanning) return;
-          const channel = input.value.trim();
-          if (!channel) {
+          const url = input.value.trim();
+          if (!url) {
             msgEl.style.color = '#DC2626';
-            msgEl.textContent = 'Pehle channel username ya link daalo.';
+            msgEl.textContent = 'Pehle YouTube channel ya Facebook page/profile ka link daalo.';
             return;
           }
           scanning = true;
           scanBtn.disabled = true;
           cancelBtn.disabled = true;
-          scanBtn.textContent = '⏳ Scan ho raha hai…';
+          scanBtn.textContent = '⏳ Detect ho raha hai…';
           msgEl.style.color = '';
-          msgEl.textContent = 'Channel ki saari videos dhundh rahe hain… thoda time lag sakta hai.';
-          const r = await api('/api/telegram/scan', { method: 'POST', body: { mode, channel } });
+          msgEl.textContent = 'Source ke saare videos dhundh rahe hain… thoda time lag sakta hai.';
+          let r = null;
+          try {
+            r = await api('/api/url/scan', { method: 'POST', body: { mode, url } });
+          } catch (e) {
+            r = { ok: false, toast: e && e.message ? e.message : String(e) };
+          }
           scanning = false;
           scanBtn.disabled = false;
           cancelBtn.disabled = false;
-          scanBtn.textContent = '🔍 Scan & Add videos';
+          scanBtn.textContent = '🔍 Detect & Add videos';
           if (!r || r.ok === false) {
             msgEl.style.color = '#DC2626';
-            msgEl.textContent = (r && (r.toast || r.error)) || 'Scan fail — dobara try karo';
+            msgEl.textContent = (r && (r.toast || r.error)) || 'Scan fail — link check karke dobara try karo';
             return;
           }
           if (r.state) applyState(r.state);
@@ -1241,7 +1248,7 @@
     // facebook
     $('fbStart').addEventListener('click', fbToggleAction);
     $('fbFolder').addEventListener('click', () => openFolderPicker('fb'));
-    $('fbTelegram').addEventListener('click', () => openTelegramDialog('fb'));
+    $('fbUrl').addEventListener('click', () => openUrlDialog('fb'));
     $('fbReset').addEventListener('click', fbResetAction);
     $('fbConnect').addEventListener('click', fbConnectAction);
     $('fbChange').addEventListener('click', fbChangeAction);
@@ -1269,7 +1276,7 @@
     // youtube auto
     $('ytStart').addEventListener('click', ytToggleAction);
     $('ytFolder').addEventListener('click', () => openFolderPicker('yt'));
-    $('ytTelegram').addEventListener('click', () => openTelegramDialog('yt'));
+    $('ytUrl').addEventListener('click', () => openUrlDialog('yt'));
     $('ytReset').addEventListener('click', ytResetAction);
     $('ytConnect').addEventListener('click', ytConnectAction);
     $('ytChange').addEventListener('click', ytChangeAction);
