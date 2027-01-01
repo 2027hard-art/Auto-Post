@@ -383,12 +383,20 @@
     } catch {}
   }
 
+  function paintStorageBanner(mode) {
+    try {
+      const el = document.getElementById('storageBanner');
+      if (el) el.classList.toggle('hidden', mode !== 'fallback');
+    } catch {}
+  }
+
   async function refreshState(resume = false) {
     const r = await api('/api/state' + (resume ? '?resume=1' : ''));
     if (r && typeof r.cloud === 'boolean' && r.cloud) {
       isCloud = true;
       paintCloudUi();
     }
+    if (r && r.storage) paintStorageBanner(r.storage);
     if (r && r.state) applyState(r.state);
   }
 
@@ -839,7 +847,7 @@
           const ckLabel = document.createElement('div');
           ckLabel.className = 'picker-sub';
           ckLabel.style.cssText = 'padding:10px 2px 4px;text-align:left;font-weight:600;';
-          ckLabel.textContent = 'Facebook cookies (optional, sirf poori list ke liye)';
+          ckLabel.textContent = 'Facebook cookies (poori list ke liye zaroori)';
           box.appendChild(ckLabel);
           cookieEl = document.createElement('textarea');
           cookieEl.className = 'input';
@@ -853,7 +861,7 @@
           const ckHelp = document.createElement('div');
           ckHelp.className = 'picker-msg';
           ckHelp.style.cssText = 'padding:4px 2px 0;text-align:left;font-size:11px;line-height:1.4;';
-          ckHelp.textContent = 'Vercel server IP par Facebook aage ke videos block karta hai (sirf 27 tak milte hain). Browser me facebook.com login karke DevTools → Network → kisi request ke Cookie header se c_user + xs copy karke yahan paste karo. Ye sirf tumhare browser me save hoti hai, server state me nahi. Khali chhod sakte ho.';
+          ckHelp.textContent = 'Bina cookie Facebook server IP se sirf pehle ~20-30 videos deta hai. Poori list ke liye: computer browser me facebook.com login karo → F12 (DevTools) → Network → koi bhi facebook.com request kholo → Request Headers me Cookie copy karo (c_user=...; xs=...; datr=...). Yahan paste karke scan karo. Cookie sirf tumhare browser me save hoti hai, server state me nahi. Khali chhodne par bhi jitne videos milenge wo queue me add ho jayenge.';
           box.appendChild(ckHelp);
         }
         const msgEl = document.createElement('div');
