@@ -12,6 +12,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/edge-diag",
+      "destination": "/api/edge-diag"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index?__rp=$1"
     }
