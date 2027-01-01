@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 300,
+      "includeFiles": "{assets/**,bin/yt-dlp,node_modules/@ffmpeg-installer/*/ffmpeg,node_modules/@ffprobe-installer/*/ffprobe}"
+    },
+    "api/cron.js": {
+      "maxDuration": 300,
+      "includeFiles": "{assets/**,bin/yt-dlp,node_modules/@ffmpeg-installer/*/ffmpeg,node_modules/@ffprobe-installer/*/ffprobe}",
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__rp=$1"
+    }
+  ],
+  "schedules": {
+    "reelpost-tick": {
+      "schedule": "*/15 * * * *",
+      "function": "api/cron"
+    }
+  }
+}

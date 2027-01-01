@@ -1,0 +1,10 @@
+node_modules
+data
+.vercel
+*.zip
+bin/yt-dlp.exe
+start.bat
+README.md
+.env
+.env.local
+.env.*.local

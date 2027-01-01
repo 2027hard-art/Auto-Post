@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1D4ED8">
+  <title>ReelPost Pro</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D4ED8'/%3E%3Cpath d='M25 18l22 14-22 14z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="stage">
+  <div id="phone">
+    <!-- ================= TOP BAR ================= -->
+    <header id="topbar">
+      <button id="burger" class="burger" aria-label="Menu" title="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="titles">
+        <div class="app-name">ReelPost Pro</div>
+        <div id="topSub">Facebook Auto Post</div>
+      </div>
+      <span id="topBadge" class="badge">●</span>
+    </header>
+
+    <!-- ================= CONTENT ================= -->
+    <main id="content">
+
+      <!-- ========== FACEBOOK AUTO POST ========== -->
+      <section id="sec-fb" class="section active">
+        <div class="banner fb-banner">
+          <div class="banner-title">Facebook Auto Post</div>
+          <div class="banner-sub">Page pe automatic video upload</div>
+        </div>
+        <div class="sp14"></div>
+
+        <div class="card">
+          <div id="fbPage" class="status-title amber">Page connect nahi hai</div>
+          <div class="pills">
+            <span id="fbPill" class="pill gray">RUKA</span>
+            <span class="grow"></span>
+            <span id="fbNext" class="small muted">Next: —</span>
+          </div>
+          <div class="sp8"></div>
+          <div id="fbCount" class="small muted">Videos 0   •   Uploaded 0   •   Reel</div>
+        </div>
+        <div class="sp12"></div>
+
+        <button id="fbStart" class="btn btn-start green">▶️  START</button>
+        <div class="sp10"></div>
+
+        <div class="row gap10">
+          <button id="fbFolder" class="btn ghost h46">📁 Folder</button>
+          <button id="fbReset" class="btn ghost h46">🔄 Reset</button>
+        </div>
+        <div class="sp16"></div>
+
+        <div id="fbSetup" class="card">
+          <div class="card-title">Page connect karo</div>
+          <div class="card-desc">Ek hi baar. App ID, App Secret aur User Token daalo, phir Page chuno.</div>
+          <div class="sp10"></div>
+          <input id="fbAppId" class="input" placeholder="App ID" autocomplete="off" spellcheck="false">
+          <input id="fbAppSecret" class="input" type="password" placeholder="App Secret" autocomplete="off">
+          <input id="fbUserToken" class="input" placeholder="User Access Token" autocomplete="off" spellcheck="false">
+          <button id="fbConnect" class="btn primary blue h52 mb10">🔑 Connect Page</button>
+        </div>
+
+        <div id="fbConnected" class="card hidden">
+          <div class="label muted">Connected Page</div>
+          <button id="fbChange" class="btn ghost h44">Page badlo / naya token</button>
+        </div>
+        <div class="sp12"></div>
+
+        <div class="card">
+          <div class="card-title">Advanced</div>
+          <div class="sp8"></div>
+          <div class="label muted">Interval (ghante)</div>
+          <input id="fbHours" class="input" inputmode="decimal" placeholder="5" autocomplete="off">
+          <div class="label muted">Max caption length (0 = no limit, Reel ke liye 2100)</div>
+          <input id="fbMax" class="input" inputmode="numeric" placeholder="2100" autocomplete="off">
+          <label class="check">
+            <input type="checkbox" id="fbReel">
+            <span>Reel ke roop me post karo (OFF = normal video)</span>
+          </label>
+          <div id="fbHint" class="hint">Bundled hashtags: 0 (top 4 viral)</div>
+          <button id="fbSave" class="btn primary slate h46 mb10">💾 Save</button>
+        </div>
+        <div class="sp12"></div>
+
+        <div class="card">
+          <div class="card-title">Activity</div>
+          <div class="sp6"></div>
+          <pre id="fbLog" class="log-pre">Abhi tak kuch nahi.</pre>
+          <div class="sp8"></div>
+          <button id="fbFullLogs" class="btn ghost h44">🧾 Full logs (ACS / file)</button>
+        </div>
+      </section>
+
+      <!-- ========== YOUTUBE SHORT CLIP ========== -->
+      <section id="sec-yt" class="section">
+        <div class="banner ytclip-banner">
+          <div class="banner-title">▶  YouTube Short Clip</div>
+          <div class="banner-sub">Link → length + count → START → viral clips</div>
+        </div>
+        <div class="sp14"></div>
+
+        <div class="card">
+          <div class="card-title-sm">YouTube link</div>
+          <div class="card-desc fs11">Long video ka link paste karo, length aur count choose karo, phir START dabao.</div>
+          <div class="sp10"></div>
+          <input id="clipUrl" class="input" placeholder="https://youtube.com/watch?v=…" autocomplete="off" spellcheck="false">
+          <div class="label muted">Clip length (seconds)</div>
+          <div id="clipSecRow" class="opt-row">
+            <button class="btn opt" data-sec="10">10s</button>
+            <button class="btn opt" data-sec="20">20s</button>
+            <button class="btn opt" data-sec="30">30s</button>
+            <button class="btn opt" data-sec="50">50s</button>
+          </div>
+          <div class="sp8"></div>
+          <div class="label muted">How many clips</div>
+          <div id="clipCntRow" class="opt-row">
+            <button class="btn opt" data-cnt="1">1 clip</button>
+            <button class="btn opt" data-cnt="2">2 clips</button>
+            <button class="btn opt" data-cnt="3">3 clips</button>
+          </div>
+          <div class="sp10"></div>
+          <button id="clipStart" class="btn clip-start">▶  START</button>
+        </div>
+        <div class="sp12"></div>
+
+        <div class="card">
+          <div id="clipStatus" class="clip-status muted">Link paste karo → length + count choose karo → START.</div>
+        </div>
+        <div class="sp12"></div>
+
+        <div class="card">
+          <div class="card-title-sm">Tayyar Shorts</div>
+          <div class="sp6"></div>
+          <div id="clipList">
+            <div class="clip-empty">Abhi kuch nahi.</div>
+          </div>
+        </div>
+        <div class="sp12"></div>
+
+        <div class="note">💾 Save → Download/shortclip/
+▶ Play → yahin dekho
+Transform: pitch +6.5%, noise floor, crop 10%, colour grade, 2% shift
+✓ Temp files auto-delete</div>
+      </section>
+
+      <!-- ========== YOUTUBE AUTO POST ========== -->
+      <section id="sec-yt-auto" class="section">
+        <div class="banner ytauto-banner">
+          <div class="banner-title">📺  YouTube Auto Post</div>
+          <div class="banner-sub">Channel pe automatic video upload</div>
+        </div>
+        <div class="sp14"></div>
+
+        <div class="card">
+          <div id="ytChannel" class="status-title amber">Channel connect nahi hai</div>
+          <div class="pills">
+            <span id="ytPill" class="pill gray">RUKA</span>
+            <span class="grow"></span>
+            <span id="ytNext" class="small muted">Next: —</span>
+          </div>
+          <div class="sp8"></div>
+          <div id="ytCount" class="small muted">Videos 0  ·  Uploaded 0  ·  public  ·  Shorts</div>
+        </div>
+        <div class="sp12"></div>
+
+        <button id="ytStart" class="btn btn-start yt-start green">▶  START</button>
+        <div class="sp10"></div>
+
+        <div class="row gap10">
+          <button id="ytFolder" class="btn ghost h46">📁 Folder</button>
+          <button id="ytReset" class="btn ghost h46">🔄 Reset</button>
+        </div>
+        <div class="sp16"></div>
+
+        <div id="ytSetup" class="card">
+          <div class="card-title">Channel connect karo</div>
+          <div class="card-desc">Ek baar. OAuth Client ID, Client Secret aur Refresh Token daalo, phir Connect dabao.</div>
+          <div class="sp10"></div>
+          <input id="ytClientId" class="input" placeholder="OAuth Client ID" autocomplete="off" spellcheck="false">
+          <input id="ytClientSecret" class="input" type="password" placeholder="OAuth Client Secret" autocomplete="off">
+          <input id="ytRefreshToken" class="input" placeholder="Refresh Token" autocomplete="off" spellcheck="false">
+          <button id="ytConnect" class="btn primary red h52 mb10">🔑 Connect Channel</button>
+        </div>
+
+        <div id="ytConnected" class="card hidden">
+          <div class="label muted">Connected Channel</div>
+          <button id="ytChange" class="btn ghost h44">Channel badlo / naya token</button>
+        </div>
+        <div class="sp12"></div>
+
+        <div class="card">
+          <div class="card-title">Advanced</div>
+          <div class="sp8"></div>
+          <div class="label muted">Interval (ghante)</div>
+          <input id="ytHours" class="input" inputmode="decimal" placeholder="5" autocomplete="off">
+          <div class="label muted">Privacy</div>
+          <div id="ytPrivacyRow" class="opt-row privacy-row mb10">
+            <button class="btn opt" data-privacy="public">Public</button>
+            <button class="btn opt" data-privacy="unlisted">Unlisted</button>
+            <button class="btn opt" data-privacy="private">Private</button>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="ytShorts">
+            <span>Shorts mode (#Shorts title/desc me add hoga)</span>
+          </label>
+          <div id="ytHint" class="hint">Caption ke neeche 3-4 top viral tags auto lagenge</div>
+          <button id="ytSave" class="btn primary slate h46 mb10">💾 Save</button>
+        </div>
+        <div class="sp12"></div>
+
+        <div class="card">
+          <div class="card-title">Activity</div>
+          <div class="sp6"></div>
+          <pre id="ytLog" class="log-pre">Abhi tak koi YT activity nahi.</pre>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= DRAWER ================= -->
+    <div id="drawer" class="overlay hidden">
+      <div id="drawerScrim" class="scrim"></div>
+      <aside id="drawerPanel" class="drawer-panel">
+        <div class="drawer-head">
+          <div class="drawer-head-title">ReelPost Pro</div>
+          <div class="drawer-head-sub">Facebook + YouTube Studio</div>
+        </div>
+        <div class="drawer-label">SECTIONS</div>
+        <div class="drawer-menu">
+          <button id="menuFb" class="menu-item" data-target="fb">
+            <span class="menu-icon">📘</span>
+            <span class="menu-text">
+              <span class="menu-title">Facebook Auto Post</span>
+              <span class="menu-sub">Page pe automatic video upload</span>
+            </span>
+            <span class="menu-dot" style="background:#1877F2"></span>
+          </button>
+          <button id="menuYt" class="menu-item" data-target="yt">
+            <span class="menu-icon">▶️</span>
+            <span class="menu-text">
+              <span class="menu-title">YouTube Short Clip</span>
+              <span class="menu-sub">Long video se viral Shorts</span>
+            </span>
+            <span class="menu-dot" style="background:#DC2626"></span>
+          </button>
+          <button id="menuYtAuto" class="menu-item" data-target="ytAuto">
+            <span class="menu-icon">📺</span>
+            <span class="menu-text">
+              <span class="menu-title">YouTube Auto Post</span>
+              <span class="menu-sub">Channel pe automatic video upload</span>
+            </span>
+            <span class="menu-dot" style="background:#DC2626"></span>
+          </button>
+        </div>
+        <div class="drawer-label second">TOOLS</div>
+        <div class="drawer-menu">
+          <button id="menuLogs" class="menu-item">
+            <span class="menu-icon">🧾</span>
+            <span class="menu-text">
+              <span class="menu-title">Logs</span>
+              <span class="menu-sub">App log + ACS Log Reader</span>
+            </span>
+            <span class="menu-dot" style="background:#0EA5E9"></span>
+          </button>
+        </div>
+        <div class="drawer-filler"></div>
+        <button id="supportBtn" class="support">
+          <span class="support-icon">W</span>
+          <span class="support-text">
+            <span class="support-title">Customer Support</span>
+            <span class="support-sub">WhatsApp pe chat karo</span>
+          </span>
+          <span class="support-arrow">→</span>
+        </button>
+      </aside>
+    </div>
+
+    <!-- ================= LOGS OVERLAY ================= -->
+    <div id="logsOverlay" class="logs-overlay hidden">
+      <div class="logs-bar">
+        <div class="logs-head">
+          <div class="logs-title">Logs</div>
+          <div id="logsState" class="logs-state"></div>
+        </div>
+        <button id="logsCopy" class="logs-btn">Copy</button>
+        <button id="logsClear" class="logs-btn">Clear</button>
+        <button id="logsClose" class="logs-btn logs-x">✕</button>
+      </div>
+      <div id="logsScroll" class="logs-scroll">
+        <pre id="logsView" class="logs-view"></pre>
+      </div>
+      <div id="logsFoot" class="logs-foot"></div>
+    </div>
+  </div>
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>
