@@ -74,7 +74,7 @@ Deploy ke baad jo URL mile use kholo, `APP_PASSWORD` set kiya ho to login karo. 
 - **YouTube Short Clip**: Link dalo, clip job background me chalti hai; status `/api/clip/status` se poll hota hai. Bane clips private Blob me save hote hain aur Download par signed URL redirect hota hai. Ek job ke saare clips ek hi invocation me bante hain, isliye zyada clips/lamba video 300s limit ke andar rakho.
 - **Scheduler**:
   - App jab browser me khuli hai to frontend har kuch second `/api/state` poll karta hai, jo due kaam turant chala deta hai.
-  - App band ho to `vercel.json` ka schedule `*/15 * * * *` (`api/cron`) background me tick karta hai.
+  - App band ho to `vercel.json` ka schedule `*/15 * * * *` (path `/api/cron`) background me tick karta hai.
   - Hobby plan par schedule minimum har 15 min hai aur ~15 min tak jitter ho sakta hai (billing period me 5000 runs limit).
   - Do workers ek hi video na post karein, iske liye private Blob lock use hota hai.
 - **Logs**: `reelpost/app.log` me persist hote hain, Logs screen par dikhte hain.
@@ -93,13 +93,12 @@ Deploy ke baad jo URL mile use kholo, `APP_PASSWORD` set kiya ho to login karo. 
 ## 5) Files ka short map
 
 - `server.js` — local server (`node server.js`)
-- `api/index.js` — Vercel function for `/api/*` (vercel.json rewrite se aata hai)
-- `api/cron.js` — Vercel Schedule handler (`*/15 * * * *`)
+- `api/index.js` — Vercel function for `/api/*` (vercel.json rewrite se aata hai; `/api/cron` bhi isi se handle hota hai)
 - `lib/app.js` — saare API routes + auth + clip manager + Vercel handler
 - `lib/storage.js` — LocalStorage / BlobStorage (private Vercel Blob + locks + signed URLs)
 - `lib/scheduler.js` — FB/YT posting logic (local 1s loop + cloud tick + locks)
 - `lib/store.js`, `lib/logger.js` — state/logs persistence
 - `lib/media.js`, `lib/ytdlp.js` — ffmpeg/ffprobe/yt-dlp binary paths
 - `public/` — UI (`index.html`, `app.js`, `styles.css`, `vendor/blob-client.js`)
-- `vercel.json` — function config (`maxDuration: 300`, `includeFiles`), rewrite, schedule
+- `vercel.json` — `framework: null` (classic functions build), function config (`maxDuration: 300`, `includeFiles`), rewrite, schedule (`path: /api/cron`)
 - `.env.example` — env vars ka list
