@@ -4991,7 +4991,13 @@ async function connectFb({ appId, appSecret, userToken } = {}) {
     } catch {
       longToken = "";
     }
-    if (!longToken) err = "Exchange fail: " + ex.raw;
+    if (!longToken) {
+      if (/session has expired|Error validating access token|expired|"code"\s*:\s*190/i.test(String(ex.raw || ""))) {
+        err = "FB User Access Token expire ho gaya hai. Graph API Explorer me naya User Access Token banao (same App ID) aur banate hi turant Connect Page dabao. Naya token short-lived hota hai; connect hone ke baad app khud long-lived Page token save kar leta hai.";
+      } else {
+        err = "Exchange fail: " + ex.raw;
+      }
+    }
   } catch (e) {
     err = "Exchange error: " + e;
   }
