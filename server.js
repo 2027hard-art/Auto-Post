@@ -3221,6 +3221,8 @@ import os2 from "node:os";
 import path6 from "node:path";
 import { spawn as spawn2 } from "node:child_process";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
+import { Readable as Readable2 } from "node:stream";
+import { pipeline as pipeline2 } from "node:stream/promises";
 var HERE_DIR2 = path6.dirname(fileURLToPath2(import.meta.url));
 var ROOT2 = path6.basename(HERE_DIR2) === "lib" ? path6.resolve(HERE_DIR2, "..") : HERE_DIR2;
 function ensureExec2(p) {
@@ -3537,6 +3539,175 @@ function listPlaylist(url, { maxItems = 5e3, timeoutMs = 12e4 } = {}) {
       finish({ ok: false, title: playlistTitle, entries: [], error: msg || "yt-dlp exit " + code });
     });
   });
+}
+var EXT_YT_API = "https://ytdl.fahrigunadi.dev";
+var EXT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+function parseHeight(f) {
+  const m = /(\d{3,4})\s*p/i.exec(String(f && f.resolution || ""));
+  return m ? parseInt(m[1], 10) : 0;
+}
+function pickExternalFormat(info) {
+  const formats = Array.isArray(info && info.formats) ? info.formats : [];
+  const videos = formats.filter((f) => f && !f.is_audio_only && f.download_url);
+  if (!videos.length) return null;
+  const scored = videos.map((f) => ({ f, h: parseHeight(f), size: Number(f.filesize) || 0 }));
+  scored.sort((a, b) => b.h - a.h);
+  const hOk = scored.filter((x) => !x.h || x.h <= 720);
+  const sizeOk = hOk.filter((x) => !x.size || x.size <= 30 * 1024 * 1024);
+  if (sizeOk.length) return sizeOk[0].f;
+  if (hOk.length) return hOk[hOk.length - 1].f;
+  return scored[scored.length - 1].f;
+}
+function runFfmpeg(bin, args, timeoutMs) {
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawn2(bin, args, { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+    } catch (e) {
+      resolve({ ok: false, error: String(e) });
+      return;
+    }
+    let err = "";
+    let done = false;
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(r);
+    };
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+      }
+      finish({ ok: false, error: "ffmpeg timeout" });
+    }, timeoutMs);
+    child.stderr.on("data", (c) => {
+      err += c.toString("utf8");
+      if (err.length > 4e3) err = err.slice(-4e3);
+    });
+    child.on("error", (e) => finish({ ok: false, error: String(e) }));
+    child.on("close", (code) => {
+      if (code === 0) finish({ ok: true });
+      else {
+        const line = err.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).pop() || "";
+        finish({ ok: false, error: line || "ffmpeg exit " + code });
+      }
+    });
+  });
+}
+async function downloadYoutubeExternal(url, outPath, { ffmpegDir = "", timeoutMs = 18e4, maxBytes = 300 * 1024 * 1024 } = {}) {
+  const rawPath = outPath + ".external.src";
+  const cleanupRaw = () => {
+    try {
+      fs10.rmSync(rawPath, { force: true });
+    } catch {
+    }
+    try {
+      fs10.rmSync(rawPath + ".part", { force: true });
+    } catch {
+    }
+  };
+  try {
+    const infoUrl = EXT_YT_API + "/api/info?url=" + encodeURIComponent(url);
+    const ir = await fetch(infoUrl, {
+      headers: { "User-Agent": EXT_UA, Accept: "application/json" },
+      signal: AbortSignal.timeout(3e4)
+    });
+    if (!ir.ok) throw new Error("external info HTTP " + ir.status);
+    const info = await ir.json().catch(() => null);
+    if (!info || !Array.isArray(info.formats)) {
+      throw new Error("external info invalid: " + String(info && (info.error || info.message) || "").slice(0, 160));
+    }
+    const fmt = pickExternalFormat(info);
+    if (!fmt) throw new Error("external format not found");
+    let dl = String(fmt.download_url || "");
+    const dlUrl = dl.startsWith("http") ? dl : EXT_YT_API + (dl.startsWith("/") ? dl : "/" + dl);
+    const dr = await fetch(dlUrl, {
+      headers: { "User-Agent": EXT_UA },
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (!dr.ok || !dr.body) throw new Error("external download HTTP " + dr.status);
+    const tmp = rawPath + ".part";
+    await pipeline2(Readable2.fromWeb(dr.body), fs10.createWriteStream(tmp));
+    let st;
+    try {
+      st = fs10.statSync(tmp);
+    } catch {
+    }
+    if (!st || !st.isFile() || st.size <= 0) throw new Error("external download empty");
+    if (st.size > maxBytes) throw new Error("external download too big (" + st.size + ")");
+    fs10.renameSync(tmp, rawPath);
+    let ffmpeg = "ffmpeg";
+    if (ffmpegDir) {
+      const candidate = path6.join(ffmpegDir, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
+      try {
+        fs10.accessSync(candidate, fs10.constants.X_OK);
+        ffmpeg = candidate;
+      } catch {
+      }
+    }
+    const argsFast = [
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-i",
+      rawPath,
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "128k",
+      "-movflags",
+      "+faststart",
+      outPath
+    ];
+    let fr = await runFfmpeg(ffmpeg, argsFast, Math.min(12e4, timeoutMs));
+    if (!fr.ok) {
+      const argsSafe = [
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        rawPath,
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "23",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-movflags",
+        "+faststart",
+        outPath
+      ];
+      fr = await runFfmpeg(ffmpeg, argsSafe, Math.min(24e4, timeoutMs));
+    }
+    if (!fr.ok) throw new Error("ffmpeg remux fail: " + fr.error);
+    let outSt;
+    try {
+      outSt = fs10.statSync(outPath);
+    } catch {
+    }
+    if (!outSt || !outSt.isFile() || outSt.size <= 0) throw new Error("ffmpeg output missing");
+    cleanupRaw();
+    return { ok: true, path: outPath, size: outSt.size };
+  } catch (e) {
+    cleanupRaw();
+    try {
+      fs10.rmSync(outPath, { force: true });
+    } catch {
+    }
+    return { ok: false, error: e && e.message ? e.message : String(e) };
+  }
 }
 
 // src/lib/urlsource.js
@@ -5151,6 +5322,25 @@ async function usableSource(v) {
       } catch (e) {
         lastErr = e && e.message ? e.message : String(e);
         L.w("URL download threw: " + lastErr);
+      }
+    }
+    if (v.urlKind === "youtube" && v.urlId) {
+      const ytUrl = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.urlId);
+      try {
+        const ext = await downloadYoutubeExternal(ytUrl, dest, {
+          ffmpegDir: ytDlpFfmpegDir(),
+          timeoutMs: 18e4
+        });
+        if (ext && ext.ok) {
+          L.i(`URL downloaded (external): ${v.name} (${ext.size} bytes)`);
+          return { path: ext.path, cleanup };
+        }
+        lastErr = (lastErr ? lastErr + " | " : "") + (ext ? ext.error : "external fail");
+        L.w(`YouTube external fallback fail: ${lastErr}`);
+      } catch (e) {
+        const em = e && e.message ? e.message : String(e);
+        lastErr = (lastErr ? lastErr + " | " : "") + em;
+        L.w("YouTube external fallback threw: " + em);
       }
     }
     L.e(`URL download fail: ${v.name} -> ${lastErr}`);
