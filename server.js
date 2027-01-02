@@ -4559,20 +4559,18 @@ function resumeState() {
   const now = Date.now();
   if (s.active && s.configured()) {
     if (s.nextAt <= now) {
-      const at = now + 6e4;
-      s.nextAt = at;
+      s.nextAt = now;
       s.save();
-      s.addLog("Alarm wapas set kiya");
+      s.addLog("Alarm due \u2014 turant upload");
       s.save();
     }
     armFb(s.nextAt);
   }
   if (s.ytActive && s.ytConfigured()) {
     if (s.ytNextAt <= now) {
-      const at = now + 6e4;
-      s.ytNextAt = at;
+      s.ytNextAt = now;
       s.save();
-      s.addLog("YT alarm wapas set kiya");
+      s.addLog("YT alarm due \u2014 turant upload");
       s.save();
     }
     armYt(s.ytNextAt);
@@ -4591,13 +4589,13 @@ function toggleFb() {
   if (!s.configured()) return { ok: false, toast: "Pehle Page connect karo" };
   if (s.videos.length === 0) return { ok: false, toast: "Pehle source chuno (Folder, upload ya URL)" };
   if (s.current() === null) return { ok: false, toast: "Queue khatam \u2014 nayi video scan karo, ya failed videos ke liye Reset dabao" };
-  const at = Date.now() + 6e4;
+  const at = Date.now();
   s.active = true;
   s.nextAt = at;
-  s.addLog("START \u2014 pehla upload " + fmtTime(at));
+  s.addLog("START \u2014 pehla upload turant");
   s.save();
   armFb(at);
-  return { ok: true, toast: "Chalu! Band karne tak chalta rahega." };
+  return { ok: true, toast: "Chalu! Pehla video abhi upload hoga, phir har " + (intervalMs() / 6e4 >= 60 ? intervalMs() / 36e5 + " ghante" : intervalMs() / 6e4 + " min") + " me." };
 }
 function toggleYt() {
   if (s.ytActive) {
@@ -4613,14 +4611,14 @@ function toggleYt() {
   if (!s.ytConfigured()) return { ok: false, toast: "Pehle Channel connect karo" };
   if (s.ytVideos.length === 0) return { ok: false, toast: "Pehle source chuno (Folder, upload ya URL)" };
   if (s.ytCurrent() === null) return { ok: false, toast: "Queue khatam \u2014 nayi video scan karo, ya failed videos ke liye Reset dabao" };
-  const at = Date.now() + 6e4;
-  L.i("YT START \u2014 pehla upload " + fmtTime(at));
+  const at = Date.now();
+  L.i("YT START \u2014 pehla upload turant");
   s.ytActive = true;
   s.ytNextAt = at;
-  s.addLog("YT START \u2014 pehla upload " + fmtTime(at));
+  s.addLog("YT START \u2014 pehla upload turant");
   s.save();
   armYt(at);
-  return { ok: true, toast: "Chalu! Band karne tak chalta rahega." };
+  return { ok: true, toast: "Chalu! Pehla video abhi upload hoga, phir har " + (intervalMs() / 6e4 >= 60 ? intervalMs() / 36e5 + " ghante" : intervalMs() / 6e4 + " min") + " me." };
 }
 function resetFb() {
   s.resetQueue();
@@ -6999,7 +6997,12 @@ async function handleApi(app, req, res, url) {
   if (p === "/api/fb/toggle" && method === "POST") {
     if (CLOUD) await store.reload({ fresh: true });
     const r = toggleFb();
-    if (CLOUD) await store.flush();
+    if (CLOUD) {
+      await store.flush();
+      if (r && r.ok) background(cloudTickBackground());
+    } else if (r && r.ok) {
+      tickNow();
+    }
     sendJson(res, payload(app, r));
     return;
   }
@@ -7061,7 +7064,12 @@ async function handleApi(app, req, res, url) {
   if (p === "/api/yt/toggle" && method === "POST") {
     if (CLOUD) await store.reload({ fresh: true });
     const r = toggleYt();
-    if (CLOUD) await store.flush();
+    if (CLOUD) {
+      await store.flush();
+      if (r && r.ok) background(cloudTickBackground());
+    } else if (r && r.ok) {
+      tickNow();
+    }
     sendJson(res, payload(app, r));
     return;
   }
