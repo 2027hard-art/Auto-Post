@@ -1,9 +1,9 @@
 {
   "name": "reelpost-pro-web",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "ReelPost Pro — web edition (Facebook Auto Post + YouTube Short Clip + YouTube Auto Post). Runs locally and on Vercel.",
+  "description": "ReelPost Pro — single-file web app (Facebook Auto Post + YouTube Short Clip + YouTube Auto Post). Local + Vercel.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
